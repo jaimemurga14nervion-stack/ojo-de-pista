@@ -1,0 +1,23 @@
+name: Publicar app
+on:
+  push:
+    branches: [main]
+    paths: ["Ojo_de_Pista_iPhone.zip", ".github/workflows/publicar.yml"]
+permissions:
+  contents: write
+  pages: write
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descomprimir y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          unzip -jo Ojo_de_Pista_iPhone.zip "ojo-de-pista/*"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add index.html manifest.json sw.js icon.png
+          git diff --cached --quiet || (git commit -m "Publicar app" && git push)
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
