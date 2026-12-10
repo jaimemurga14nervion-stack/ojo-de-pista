@@ -1,0 +1,27 @@
+name: Construir app
+on:
+  push:
+    branches: [main]
+    paths: ["fuente.tgz", ".github/workflows/construir.yml"]
+permissions:
+  contents: write
+  pages: write
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f fuente.tgz ] || exit 0
+          mkdir -p /tmp/b && tar xzf fuente.tgz -C /tmp/b && cd /tmp/b
+          npm pack --silent xlsx@0.18.5 jsqr@1.4.0 qrcode-generator@1.4.4 @fontsource/barlow@5.0.13 @fontsource/barlow-condensed@5.0.13
+          python3 build.py "$GITHUB_WORKSPACE"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add index.html manifest.json sw.js
+          git diff --cached --quiet || (git commit -m "Construir app" && git push)
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
